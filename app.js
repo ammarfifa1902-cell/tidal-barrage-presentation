@@ -8,6 +8,10 @@
   const sourceToggle = document.getElementById('sourceToggle');
   const notesPanel = document.getElementById('notesPanel');
   const notesToggle = document.getElementById('notesToggle');
+  document.querySelectorAll('img[src]').forEach(img => {
+    const reveal = () => { if (img.naturalWidth > 0) { img.classList.add('image-ready'); img.closest('.map-card,.turbine-card,.estuary-visual,.cover-art')?.classList.add('photo-ready'); } };
+    if (img.complete) reveal(); else img.addEventListener('load', reveal, { once: true });
+  });
   const notes = [
     'Hello everyone. Today I am going to explain tidal barrage technology: how it works, what it needs, and why the La Rance station in France is an important example. A barrage is a large structure, but its basic principle is easy to picture. The sea rises and falls; the barrage creates a controlled route for some of that water; and turbines use the moving water to produce electricity. I will first explain why tides happen, then the main equipment and operating cycle, and finally the benefits and limitations. As you listen, consider this question: how can a very predictable natural resource still create challenges for an electricity system?',
     'Tides are caused mainly by the Moon’s gravity, with the Sun also contributing. The Moon is closer to Earth, so its tidal influence is stronger, while the Sun can strengthen or reduce the overall tidal range depending on its position. In many coastal places, we see two high tides and two low tides during a lunar day. High tides are about twelve hours and twenty-five minutes apart. This rhythm is predictable because astronomers can calculate the positions of the Moon and Sun far ahead of time. But the observed water level is not perfectly uniform: local coast shape, wind, and atmospheric pressure can change the height. This makes tides more predictable than weather, although local forecasts still matter.',
@@ -21,7 +25,7 @@
     'To conclude, remember four points. First, tides are a predictable natural resource shaped mainly by the Moon, with the Sun also playing a role. Second, the difference between sea and basin levels is what drives water through the barrage. Third, turbines and generators convert that flow into electricity, and bulb units can do this without a gearbox. Fourth, location matters: only some sites have the right geography, and the benefits must be balanced against cost and environmental change. La Rance shows both the technical promise and the multi-purpose nature of this kind of infrastructure. Thank you for listening. What questions do you have?'
   ];
   const titles = ['SLIDE 1 · OPENING','SLIDE 2 · THE RESOURCE','SLIDE 3 · DEFINITION','SLIDE 4 · ENGINEERING DESIGN','SLIDE 5 · OPERATION','SLIDE 6 · ENERGY CONVERSION','SLIDE 7 · CASE STUDY','SLIDE 8 · ADVANTAGES','SLIDE 9 · CHALLENGES','SLIDE 10 · CONCLUSION'];
-  let index = 0, showSources = false, autoPlay = false, remaining = 600, tick = null, phaseTick = null, stepTick = null;
+  let index = 0, showSources = false, autoPlay = false, remaining = 510, slideSeconds = 0, tick = null, phaseTick = null, stepTick = null;
   mainSlides.forEach((_, i) => {
     const b = document.createElement('button'); b.className = 'dot-btn'; b.setAttribute('aria-label', `Go to slide ${i + 1}`); b.addEventListener('click', () => go(i)); dots.appendChild(b);
   });
@@ -30,7 +34,7 @@
   function go(next){
     const list = visibleSlides();
     next = Math.max(0, Math.min(list.length - 1, next));
-    const target = list[next]; index = allSlides.indexOf(target);
+    const target = list[next]; index = allSlides.indexOf(target); slideSeconds = 0;
     allSlides.forEach((s,i) => { s.classList.remove('active','before'); if(i === index) s.classList.add('active'); else if(i < index) s.classList.add('before'); });
     [...dots.children].forEach((d,i)=>d.classList.toggle('active',i===mainSlides.indexOf(target)));
     const mainIndex = mainSlides.indexOf(target);
@@ -69,11 +73,11 @@
   function toggleNotes(force){const open=force??!notesPanel.classList.contains('open');notesPanel.classList.toggle('open',open);notesPanel.setAttribute('aria-hidden',String(!open));notesToggle.setAttribute('aria-expanded',String(open));}
   notesToggle.addEventListener('click',()=>toggleNotes()); document.getElementById('closeNotes').addEventListener('click',()=>toggleNotes(false));
   function updateTimer(){const m=Math.floor(remaining/60),s=remaining%60;document.getElementById('timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
-  function setPlay(state){autoPlay=state;const b=document.getElementById('playBtn');b.textContent=autoPlay?'Ⅱ':'▶';b.setAttribute('aria-label',autoPlay?'Pause presentation mode':'Start presentation mode');b.title=autoPlay?'Pause presentation mode':'Presentation mode';clearInterval(tick);if(autoPlay){tick=setInterval(()=>{remaining=Math.max(0,remaining-1);updateTimer();if(remaining===0){setPlay(false);return;}if(remaining%60===0&&currentVisibleIndex()<mainSlides.length-1)go(currentVisibleIndex()+1);},1000);}}
+  function setPlay(state){autoPlay=state;const b=document.getElementById('playBtn');b.textContent=autoPlay?'Ⅱ':'▶';b.setAttribute('aria-label',autoPlay?'Pause presentation mode':'Start presentation mode');b.title=autoPlay?'Pause presentation mode':'Presentation mode';clearInterval(tick);if(autoPlay){tick=setInterval(()=>{remaining=Math.max(0,remaining-1);slideSeconds++;updateTimer();if(remaining===0){setPlay(false);return;}if(slideSeconds>=51&&currentVisibleIndex()<mainSlides.length-1)go(currentVisibleIndex()+1);},1000);}}
   document.getElementById('playBtn').addEventListener('click',()=>setPlay(!autoPlay));
   document.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return;
-    if(e.key===' '&&e.target.closest('summary,button,a'))return;
+    if(e.key===' '&&e.target instanceof Element&&e.target.closest('summary,button,a'))return;
     if(e.key==='Escape'){toggleNotes(false);return;}
     if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();if(currentVisibleIndex()<visibleSlides().length-1)go(currentVisibleIndex()+1);}
     if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();if(currentVisibleIndex()>0)go(currentVisibleIndex()-1);}
